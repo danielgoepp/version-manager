@@ -85,7 +85,7 @@ Applications can have multiple instances tracked separately (one note per instan
 - **Zigbee2MQTT**: zigbee11, zigbee15
 - **Telegraf**: mqtt-to-vms, mqtt-to-graylog, upsd-to-vms
 - **Konnected**: car, workshop
-- **CNPG** (`cnpg`): doholm-prod, grafana-prod, homeassistant-prod (PostgreSQL clusters), operator (CNPG operator itself), plugin-barman-cloud (Barman Cloud plugin)
+- **CNPG** (`cnpg`): doholm-prod, grafana-prod, homeassistant-prod, miniflux-prod (PostgreSQL clusters), operator (CNPG operator itself), plugin-barman-cloud (Barman Cloud plugin)
 - **UniFi Network**: application (Network Application version), uos (UniFi OS Server firmware version)
 - **Grafana**: prod (the Grafana server itself), mcp (the `grafana/mcp-grafana` MCP server deployment in the same namespace — separate image/deployment, current version read from the running container tag rather than the `/api/health` call the `prod` instance uses; see `get_grafana_version()` in `src/checkers/grafana.py`, which branches on `instance == "mcp"` the same way `vault.py` branches on its `k8s` instance)
 - **BLE Proxy**: bedroom, garage, greatroom, studio-a, workshop
