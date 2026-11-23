@@ -89,6 +89,7 @@ Applications can have multiple instances tracked separately (one note per instan
 - **UniFi Network**: application (Network Application version), uos (UniFi OS Server firmware version)
 - **Grafana**: prod (the Grafana server itself), mcp (the `grafana/mcp-grafana` MCP server deployment in the same namespace — separate image/deployment, current version read from the running container tag rather than the `/api/health` call the `prod` instance uses; see `get_grafana_version()` in `src/checkers/grafana.py`, which branches on `instance == "mcp"` the same way `vault.py` branches on its `k8s` instance)
 - **BLE Proxy**: bedroom, garage, greatroom, studio-a, workshop
+- **n8n**: prod (n8n itself; the `runners` sidecar shares its version tag, so the manifest bump covers both), sandbox-prod (Instance AI code sandbox — `n8n-sandbox-service-api`/`-runner-dind`/`-sandbox` images, one release; the checker reads the API and runner running image tags and returns `None` with an error if they differ, since mismatched versions are unsupported), searxng-prod (Instance AI web-search backend). All three are `ansible-manifest` rows in namespace `n8n`; the non-prod instances resolve to `n8n/manifests/n8n-sandbox-prod.yaml` / `n8n-searxng-prod.yaml` and AWX keys `n8n-sandbox-prod` / `n8n-searxng-prod`. `get_n8n_version_kubectl()` in `src/checkers/n8n.py` branches on instance like grafana's `mcp`. The sandbox mTLS bootstrap Job deliberately lives in a separate manifest (`n8n-sandbox-certs-prod.yaml`): a Job's pod template is immutable, so a version bump touching it would fail the AWX apply
 
 ### Check Methods (Split Architecture)
 The system uses two separate fields for version checking:
@@ -211,6 +212,8 @@ The system uses two separate fields for version checking:
 - **CloudNativePG**: `ghcr.io/cloudnative-pg/cloudnative-pg:1.25.0` → `1.25.0` (container image tag)
 - **Grafana**: `{"version":"12.0.2",...}` → `12.0.2` (internal health API JSON parsing; the `mcp` instance instead reads `grafana/mcp-grafana:0.17.2` → `0.17.2` from the running container image tag, see Multi-Instance Support above)
 - **Vault**: `hashicorp/vault:1.18.4` / `hashicorp/vault-k8s:1.7.5` → `1.18.4` / `1.7.5` (running container image tag, not an API call — `src/checkers/vault.py`)
+- **SearXNG** (`n8n` instance `searxng-prod`): `ghcr.io/searxng/searxng:2026.11.21-c6ee3e9fd` → `2026.11.21-c6ee3e9fd` — the **whole** tag is the version, since the commit suffix is required for a pullable image (a bare date would make the manifest upgrade write an invalid tag) and several builds share a date. Latest comes from `get_dockerhub_latest_dated_tag()` (`src/checkers/dockerhub.py`, newest by date then push time), selected for repos listed in `DATED_TAG_DOCKERHUB_REPOS` in `version_manager.py`. SearXNG publishes near-daily, so this row will usually show Update Available
+- **n8n sandbox** (`n8n` instance `sandbox-prod`): `ghcr.io/n8n-io/n8n-sandbox-service-api:1.8.1` → `1.8.1`; latest from Docker Hub `n8nio/n8n-sandbox-service-api` (same tags as ghcr). Not GitHub: its releases are tagged `service/vX.Y.Z` alongside `-staging` builds
 
 ### MQTT Version Discovery
 - **Topic pattern**: `{instance}/bridge/info`

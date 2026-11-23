@@ -68,6 +68,7 @@ from src.checkers.graylog_compat import get_opensearch_compatible_version
 from src.checkers.dockerhub import (
     get_dockerhub_latest_version,
     get_dockerhub_latest_beta,
+    get_dockerhub_latest_dated_tag,
     clear_cache as dockerhub_clear_cache,
 )
 from src.checkers.n8n import get_n8n_version_kubectl
@@ -147,6 +148,11 @@ def format_version(version, library_version=None, empty="N/A"):
     show "Update Available" with no visible difference."""
     display = version if version else empty
     return f"{display} (lib {library_version})" if library_version else display
+
+
+# Docker Hub repos tagged YYYY.MM.DD-<commit> with no semver tags; their latest
+# version is the whole newest tag (see get_dockerhub_latest_dated_tag).
+DATED_TAG_DOCKERHUB_REPOS = {"searxng/searxng"}
 
 
 def _kubectl_checker(func):
@@ -383,6 +389,8 @@ class VersionManager:
     def _get_dockerhub_version_for_app(self, app_name, dockerhub_repo, version_pin=None):
         if version_pin == "beta":
             return get_dockerhub_latest_beta(dockerhub_repo)
+        if dockerhub_repo in DATED_TAG_DOCKERHUB_REPOS:
+            return get_dockerhub_latest_dated_tag(dockerhub_repo)
         if app_name == "mongodb":
             return get_mongodb_latest_version()
         elif app_name == "graylog":

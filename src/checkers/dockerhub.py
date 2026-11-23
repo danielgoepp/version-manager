@@ -71,6 +71,40 @@ def clear_cache():
     """Reset the per-run tag caches (see check_all_applications)."""
     _get_dockerhub_latest_version_cached.cache_clear()
     get_dockerhub_latest_tag.cache_clear()
+    get_dockerhub_latest_dated_tag.cache_clear()
+
+
+@lru_cache(maxsize=32)
+def get_dockerhub_latest_dated_tag(repository):
+    """Newest YYYY.MM.DD-<commit> tag (e.g. SearXNG's 2026.11.21-c6ee3e9fd).
+
+    Returned whole: the commit suffix is part of the image reference, so the
+    manifest upgrade needs it. Several builds can share a date, so ties are
+    broken by push time.
+    """
+    try:
+        url = f"https://registry.hub.docker.com/v2/repositories/{repository}/tags/?page_size=100&ordering=last_updated"
+        data = http_get(url, timeout=15)
+
+        if not (data and isinstance(data, dict) and 'results' in data):
+            return None
+
+        pattern = re.compile(r'^(\d{4})\.(\d{1,2})\.(\d{1,2})-[0-9a-f]+$')
+        candidates = []
+        for tag in data['results']:
+            tag_name = tag.get('name', '')
+            match = pattern.match(tag_name)
+            if match:
+                date_key = tuple(int(part) for part in match.groups())
+                candidates.append((date_key, tag.get('last_updated') or '', tag_name))
+
+        if not candidates:
+            return None
+        return max(candidates)[2]
+
+    except Exception as e:
+        print(f"  Error getting latest dated tag from Docker Hub ({repository}): {e}")
+        return None
 
 
 def get_dockerhub_latest_version(repository, version_pattern=None, exclude_tags=None):
