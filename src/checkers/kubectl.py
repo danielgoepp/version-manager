@@ -182,6 +182,11 @@ def get_postfix_version(instance, context=None, namespace=None):
     return checker.get_running_image_version("boky/postfix", r"(\d+\.\d+\.\d+)")
 
 
+def get_miniflux_version(instance, context=None, namespace=None):
+    checker = KubernetesChecker(instance, namespace=namespace or "miniflux", context=context)
+    return checker.get_running_image_version("miniflux/miniflux", r"(\d+\.\d+\.\d+)")
+
+
 def get_garage_version(instance, context=None, namespace=None):
     checker = KubernetesChecker(instance, namespace=namespace or "garage", context=context)
     return checker.get_running_image_version("dxflrs/garage")

@@ -43,6 +43,7 @@ from src.checkers.kubectl import (
     get_certmanager_version,
     get_postfix_version,
     get_garage_version,
+    get_miniflux_version,
 )
 from src.checkers.cnpg import get_cnpg_version, get_cnpg_postgres_latest_version
 from src.checkers.server_status import check_server_status
@@ -219,6 +220,7 @@ CURRENT_CHECKERS = {
     "cert-manager": _kubectl_checker(get_certmanager_version),
     "postfix": _kubectl_checker(get_postfix_version),
     "garage": _kubectl_checker(get_garage_version),
+    "miniflux": _kubectl_checker(get_miniflux_version),
     "n8n": _kubectl_checker(get_n8n_version_kubectl),
     "openclaw": _kubectl_checker(get_openclaw_version),
     "vault": _kubectl_checker(get_vault_version),
