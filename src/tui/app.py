@@ -275,7 +275,7 @@ class _LogWriter:
     in place; only completed lines are appended to the scrolling log.
     """
 
-    def __init__(self, app: "VersionCheckerApp") -> None:
+    def __init__(self, app: "VersionManagerApp") -> None:
         self.app = app
         self._pending = ""
 
@@ -304,7 +304,7 @@ class _LogWriter:
         pass
 
 
-class VersionCheckerApp(App):
+class VersionManagerApp(App):
     TITLE = "Goepp Homelab Version Manager"
 
     CSS = """
@@ -560,4 +560,4 @@ class VersionCheckerApp(App):
 
 
 def run_tui(vm, log_file) -> None:
-    VersionCheckerApp(vm, log_file).run()
+    VersionManagerApp(vm, log_file).run()

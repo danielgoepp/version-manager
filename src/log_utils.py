@@ -2,7 +2,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-LOG_PATH = Path(__file__).resolve().parent.parent / "logs" / "version_checker.log"
+LOG_PATH = Path(__file__).resolve().parent.parent / "logs" / "version_manager.log"
 
 
 class Tee:
@@ -23,7 +23,7 @@ class Tee:
 
 
 def open_log_file():
-    """Open logs/version_checker.log for appending, with a run-start banner."""
+    """Open logs/version_manager.log for appending, with a run-start banner."""
     LOG_PATH.parent.mkdir(exist_ok=True)
     log_file = open(LOG_PATH, "a")
     log_file.write(f"\n=== {datetime.now():%Y-%m-%d %H:%M:%S} ===\n")
@@ -32,7 +32,7 @@ def open_log_file():
 
 
 def enable_file_logging():
-    """Tee stdout and stderr to logs/version_checker.log for the process lifetime."""
+    """Tee stdout and stderr to logs/version_manager.log for the process lifetime."""
     log_file = open_log_file()
     sys.stdout = Tee(sys.stdout, log_file)
     sys.stderr = Tee(sys.stderr, log_file)

@@ -1,4 +1,4 @@
-#!/Users/dang/Development/version-checker/.venv/bin/python
+#!/Users/dang/Development/version-manager/.venv/bin/python
 # PYTHON_ARGCOMPLETE_OK
 
 import argparse
@@ -13,7 +13,7 @@ urllib3.disable_warnings(urllib3.exceptions.NotOpenSSLWarning)
 
 
 def _db_path() -> Path:
-    default = str(Path(__file__).parent / "data" / "version_checker.db")
+    default = str(Path(__file__).parent / "data" / "version_manager.db")
     return Path(os.environ.get("DATABASE_PATH", default))
 
 

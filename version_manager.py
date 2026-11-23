@@ -251,7 +251,7 @@ class VersionManager:
     }
 
     DEFAULT_DB_PATH = Path(
-        getattr(config, "DATABASE_PATH", str(Path(__file__).parent / "data" / "version_checker.db"))
+        getattr(config, "DATABASE_PATH", str(Path(__file__).parent / "data" / "version_manager.db"))
     )
 
     def __init__(self, db_path=None):
@@ -1153,5 +1153,5 @@ class VersionManager:
 
 
 if __name__ == "__main__":
-    print("Use check_versions.py to interact with the version checker.")
+    print("Use check_versions.py to interact with the version manager.")
     print("Run: ./check_versions.py --help")

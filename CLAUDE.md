@@ -1,4 +1,4 @@
-# Version Check Module
+# Version Manager
 
 ## Overview
 SQLite-based software version monitoring system with multi-instance support for tracking various applications across the Goepp Lab infrastructure.
@@ -7,7 +7,7 @@ Note: This is for my specific infrastructure only, not a general purpose app. Th
 
 ## Architecture
 - **Language**: Python
-- **Database**: SQLite file at `config.DATABASE_PATH` (env: `DATABASE_PATH`, default: `data/version_checker.db` inside the repo) — two tables, `applications` and `transactions` (see `src/db.py`)
+- **Database**: SQLite file at `config.DATABASE_PATH` (env: `DATABASE_PATH`, default: `data/version_manager.db` inside the repo) — two tables, `applications` and `transactions` (see `src/db.py`)
 - **Modular Design**: Individual checkers in `src/checkers/` directory with shared utilities
 - **CLI Interface**: `check_versions.py` for command-line operations
 - **Terminal UI**: `check_versions.py --tui` launches a full-screen interactive view (`src/tui/app.py`, built with Textual) on top of the same `VersionManager` — no separate data path or business logic
@@ -17,7 +17,7 @@ Note: This is for my specific infrastructure only, not a general purpose app. Th
 - **Checker Dispatch**: `CURRENT_CHECKERS` in `version_manager.py` is a name-keyed registry mapping each application to its current-version checker (small adapter callables over the checker modules). Adding an app's checker is one dict entry; `ssh`/`ssh_apt` rows are dispatched by method instead of name since their names describe host classes (`rpi`, `ubuntu`, ...)
 - **Security**: No shell=True in subprocess calls - all commands use list-based construction to prevent command injection
 - **Concurrent Execution**: `check_all_applications()` runs checks via `ThreadPoolExecutor` (default 8 workers, `--workers` to override). Each app's output (including nested prints from checker modules, e.g. zigbee2mqtt's MQTT wait) is buffered per-thread and flushed as one atomic write, so concurrent checks can't interleave mid-line. Default output is one condensed summary line per app (`icon name (instance): current -> latest (status)`; apps that track an ESPHome library version show it inline as `2026.6.5 (lib 1.5.8)` via `format_version()`, so a library-only update doesn't look like identical versions flagged as outdated — the same formatting applies to `--list`/`--updates`/`--summary` and the TUI table); pass `--verbose` (CLI) or `verbose=True` to get the full multi-line detail block per app that `--app` single-application checks always show. If a check comes back 📋 (Latest Available) or ❓ (Unknown) — meaning the current-version lookup itself failed — condensed mode also surfaces any diagnostic lines buffered ahead of the summary (e.g. a checker's `print_error` call), since those would otherwise be silently discarded; a clean ✅/⚠️/📌 result still prints only the one summary line. The shared SQLite connection's write path (`update_row_data`) is guarded by `VersionManager._db_lock` (a `threading.Lock()`) since `sqlite3.Connection` isn't safe for concurrent `execute`/`commit` calls from multiple threads even with `check_same_thread=False`
-- **File Logging**: All output (stdout + stderr, including tracebacks) is mirrored to `logs/version_checker.log` (gitignored, appended across runs with a `=== timestamp ===` banner per invocation) via `src/log_utils.py`. CLI invocations tee `sys.stdout`/`sys.stderr` directly (`enable_file_logging()`); the TUI instead writes into the log file from `_LogWriter` (`src/tui/app.py`) so only application-level output reaches the file, not raw Textual terminal-rendering escape codes
+- **File Logging**: All output (stdout + stderr, including tracebacks) is mirrored to `logs/version_manager.log` (gitignored, appended across runs with a `=== timestamp ===` banner per invocation) via `src/log_utils.py`. CLI invocations tee `sys.stdout`/`sys.stderr` directly (`enable_file_logging()`); the TUI instead writes into the log file from `_LogWriter` (`src/tui/app.py`) so only application-level output reaches the file, not raw Textual terminal-rendering escape codes
 
 ## Database Schema
 
@@ -159,7 +159,7 @@ The system uses two separate fields for version checking:
 
 ### Configuration Management
 - **config.py**: Centralized configuration and credential storage (loads `.env` file)
-- **Database**: `config.DATABASE_PATH` (env: `DATABASE_PATH`, default: `data/version_checker.db` inside the repo)
+- **Database**: `config.DATABASE_PATH` (env: `DATABASE_PATH`, default: `data/version_manager.db` inside the repo)
 - **MQTT**: `config.MQTT_BROKER`, `config.MQTT_USERNAME`, `config.MQTT_PASSWORD`
 - **Proxmox**: `config.PROXMOX_API_TOKEN` (required; format `user@realm!tokenid=uuid`); `config.PROXMOX_APT_VERSIONS_URL`/`config.PROXMOX_APT_VERSIONS_NODE` (env-overridable, default `https://pve11.goepp.net:8006`/`pve11`) pick the cluster node whose apt data is used for latest-version checks
 - **Home Assistant**: `config.HA_TOKENS` dictionary by instance
@@ -229,9 +229,9 @@ The system uses two separate fields for version checking:
 - **apt update**: Runs `sudo -n apt-get update -q > /dev/null 2>&1` silently before `apt list --upgradable` to ensure fresh package data
 
 ## Shell Autocomplete
-Tab completion for `--app` and `--instance` is provided via `argcomplete`. The registration line lives in `~/.oh-my-zsh/custom/shortcuts.zsh`:
+Tab completion for `--app` and `--instance` is provided via `argcomplete`. The registration line lives in `~/.zshrc`:
 ```zsh
-eval "$(/Users/dang/Development/version-checker/.venv/bin/register-python-argcomplete check_versions.py)"
+eval "$(/Users/dang/Development/version-manager/.venv/bin/register-python-argcomplete check_versions.py)"
 ```
 `--instance` completions are filtered to the selected `--app` when both are provided.
 
@@ -294,7 +294,7 @@ eval "$(/Users/dang/Development/version-checker/.venv/bin/register-python-argcom
 ./check_versions.py --app "homeassistant" --instance prod
 
 # Use a custom database file
-./check_versions.py --db /path/to/version_checker.db --check-all
+./check_versions.py --db /path/to/version_manager.db --check-all
 
 # Upgrade an application (use --app with --upgrade flag)
 # - version_pin='latest': triggers AWX job directly (if upgrade is ansible-manifest or ansible-helm)
@@ -363,7 +363,7 @@ eval "$(/Users/dang/Development/version-checker/.venv/bin/register-python-argcom
 1. **Individual app testing**: `--app "name"`
 2. **Full system test**: `--check-all`
 3. **Status verification**: `--summary` and `--list`
-4. **Row validation**: Check timestamps and version columns via `sqlite3 data/version_checker.db` after a check
+4. **Row validation**: Check timestamps and version columns via `sqlite3 data/version_manager.db` after a check
 
 ## Technical Notes
 - **Python Version**: Requires Python 3.13.7+ for clean operation (no urllib3 warnings)
@@ -383,4 +383,4 @@ eval "$(/Users/dang/Development/version-checker/.venv/bin/register-python-argcom
 - **`enabled`** is stored as `0`/`1`, converted to/from `bool` on read/write
 - **`extra_manifests`** is stored as JSON text, converted to/from a `list` on read/write
 - **In-memory shape**: `VersionManager.notes` is `[{"id": <row id>, "frontmatter": {...}}, ...]` — the TUI reads `vm.notes[idx]["frontmatter"]` directly, so this shape must be preserved by any future storage change
-- **Database path**: Set via `DATABASE_PATH` env var; default is `data/version_checker.db` inside the repo (gitignored)
+- **Database path**: Set via `DATABASE_PATH` env var; default is `data/version_manager.db` inside the repo (gitignored)

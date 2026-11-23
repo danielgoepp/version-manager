@@ -78,7 +78,7 @@ pip install -r requirements.txt
 ./check_versions.py --app "appname" --upgrade --force
 
 # Use a custom database file
-./check_versions.py --db /path/to/version_checker.db --check-all
+./check_versions.py --db /path/to/version_manager.db --check-all
 ```
 
 ### Terminal UI
@@ -108,7 +108,7 @@ The TUI is a view/control layer on top of the same `VersionManager` used by the 
 
 ## Database Structure
 
-State lives in a SQLite database (default `data/version_checker.db`, path configurable via `DATABASE_PATH`). See `src/db.py` for the full schema.
+State lives in a SQLite database (default `data/version_manager.db`, path configurable via `DATABASE_PATH`). See `src/db.py` for the full schema.
 
 ### `applications` table
 One row per `(name, instance)` pair:
