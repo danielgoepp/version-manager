@@ -353,6 +353,20 @@ class VersionManager:
             self.conn.execute(f"UPDATE applications SET {set_clause} WHERE id = ?", values)
             self.conn.commit()
 
+    def delete_row(self, idx: int) -> None:
+        """Delete an application row from the DB and from `self.notes`.
+
+        Removing the entry shifts every later index in `self.notes` down by
+        one, so callers holding indices (e.g. the TUI's selection set) must
+        discard them. Rows in `transactions` are kept: they carry their own
+        denormalized name/instance, so upgrade history survives the delete.
+        """
+        row_id = self.notes[idx]["id"]
+        with self._db_lock:
+            self.conn.execute("DELETE FROM applications WHERE id = ?", (row_id,))
+            self.conn.commit()
+        del self.notes[idx]
+
     def find_application_row(self, app_name: str, instance: str = "prod") -> int | None:
         for idx, note in enumerate(self.notes):
             fm = note["frontmatter"]

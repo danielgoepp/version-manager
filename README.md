@@ -101,6 +101,7 @@ Launches a full-screen, keyboard-driven interface (built with [Textual](https://
 | `Shift+C` | Recheck just the selected (or highlighted) application(s) — no full check-all needed |
 | `u` | Upgrade all selected applications (with confirmation prompt); automatically rechecks each afterward |
 | `e` | Edit every field of the highlighted application in a form |
+| `d` | Delete the highlighted application (with confirmation; upgrade history is kept) |
 | `r` | Refresh the list from current data |
 | `q` | Quit |
 

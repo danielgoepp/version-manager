@@ -37,15 +37,17 @@ class ConfirmScreen(ModalScreen[bool]):
     }
     """
 
-    def __init__(self, question: str) -> None:
+    def __init__(self, question: str, confirm_label: str = "Upgrade", confirm_variant: str = "warning") -> None:
         super().__init__()
         self.question = question
+        self.confirm_label = confirm_label
+        self.confirm_variant = confirm_variant
 
     def compose(self) -> ComposeResult:
         yield Grid(
             Label(self.question, id="question"),
             Button("Cancel", variant="primary", id="no"),
-            Button("Upgrade", variant="warning", id="yes"),
+            Button(self.confirm_label, variant=self.confirm_variant, id="yes"),
             id="dialog",
         )
 
@@ -330,6 +332,7 @@ class VersionManagerApp(App):
         Binding("u", "upgrade_selected", "Upgrade Selected"),
         Binding("U", "upgrade_selected_force", "Force Upgrade Selected"),
         Binding("e", "edit_selected", "Edit"),
+        Binding("d", "delete_selected", "Delete"),
         Binding("h", "show_history", "History"),
         Binding("r", "refresh_view", "Refresh"),
         Binding("q", "quit", "Quit"),
@@ -540,6 +543,32 @@ class VersionManagerApp(App):
         self.vm.update_row_data(idx, updates)
         self.refresh_table()
         self.notify("Application updated")
+
+    def action_delete_selected(self) -> None:
+        if self.busy:
+            return
+        cursor = self._cursor_idx()
+        if not cursor:
+            self.notify("No application highlighted", severity="warning")
+            return
+        idx = cursor[0]
+        fm = self.vm.notes[idx]["frontmatter"]
+        label = f"{fm.get('name', '')} ({fm.get('instance', '')})"
+        self.push_screen(
+            ConfirmScreen(f"Delete {label}?\nThis removes the row permanently.", "Delete", "error"),
+            lambda confirmed: self._handle_delete_confirm(confirmed, idx, label),
+        )
+
+    def _handle_delete_confirm(self, confirmed: bool | None, idx: int, label: str) -> None:
+        if not confirmed:
+            return
+        self.vm.delete_row(idx)
+        # Deleting shifts every later index in vm.notes, so stale selections
+        # could point at the wrong rows — drop them all.
+        self.selected.clear()
+        self.refresh_table()
+        self.query_one(RichLog).write(f"Deleted {label}")
+        self.notify(f"Deleted {label}")
 
     def action_show_history(self) -> None:
         if self.busy:
