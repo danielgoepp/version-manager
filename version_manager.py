@@ -73,6 +73,7 @@ from src.checkers.dockerhub import (
 )
 from src.checkers.n8n import get_n8n_version_kubectl
 from src.checkers.openclaw import get_openclaw_version
+from src.checkers.hermes import get_hermes_version
 from src.checkers.wyoming import get_rhasspy_version, get_wyoming_satellite_version
 from src.checkers.ollama import get_ollama_version
 from src.checkers.docker import get_docker_version
@@ -229,6 +230,7 @@ CURRENT_CHECKERS = {
     "miniflux": _kubectl_checker(get_miniflux_version),
     "n8n": _kubectl_checker(get_n8n_version_kubectl),
     "openclaw": _kubectl_checker(get_openclaw_version),
+    "hermes": _kubectl_checker(get_hermes_version),
     "vault": _kubectl_checker(get_vault_version),
     "k3s": lambda a: get_k3s_current_version(a["Instance"], context=a["Context"] or None),
     "rhasspy": _api_checker(get_rhasspy_version),
