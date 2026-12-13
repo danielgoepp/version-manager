@@ -111,7 +111,7 @@ The system uses two separate fields for version checking:
 | `docker_hub` | Docker Hub/container tags | Containerized applications on Docker Hub |
 | `ssh_apt` | SSH apt update checking | Linux systems with APT package manager |
 | `proxmox` | Proxmox-specific API | Proxmox virtualization platforms |
-| `opnsense` | OPNsense firmware update logic | OPNsense firewall systems |
+| `opnsense` | OPNsense firmware update logic — triggers a fresh firmware check (`POST /api/core/firmware/check`, polled via `/upgradestatus`, ~15s) before reading `/firmware/status`, since that endpoint only returns the result cached by the last check | OPNsense firewall systems |
 | `tailscale` | Tailscale device update tracking | Tailscale VPN networks |
 | `helm_chart` | Helm chart app version | Applications distributed via Helm |
 | `unifi_network` | UniFi Network community GraphQL API | UniFi Network Application |

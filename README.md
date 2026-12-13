@@ -151,7 +151,7 @@ One row per upgrade actually triggered — `name`, `instance`, `upgrade_method`,
 - **`docker_hub`**: Docker Hub/container tags for containerized applications on Docker Hub
 - **`ssh_apt`**: SSH apt update checking for Linux systems with APT package manager
 - **`proxmox`**: Proxmox-specific API for Proxmox virtualization platforms
-- **`opnsense`**: OPNsense firmware update logic for OPNsense firewall systems
+- **`opnsense`**: OPNsense firmware update logic for OPNsense firewall systems (triggers a fresh firmware check before reading status, so results are never stale)
 - **`tailscale`**: Tailscale device update tracking for Tailscale VPN networks
 - **`none`**: No latest version checking for applications without available update sources
 
