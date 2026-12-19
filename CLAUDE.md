@@ -28,7 +28,7 @@ One row per `{name, instance}` pair (`UNIQUE(name, instance)`). Columns (snake_c
 | ------ | ----------------- | ----------- |
 | `name` | `Name` | Application identifier (lowercase, hyphenated) |
 | `enabled` | `Enabled` | Boolean (stored as 0/1) to enable/disable from checks |
-| `context` | `Context` | kubectl context override |
+| `context` | `Context` | kubectl context (required for kubectl-checked rows) |
 | `namespace` | `Namespace` | Kubernetes namespace override |
 | `instance` | `Instance` | Instance name (e.g., prod, morgspi) |
 | `type` | `Type` | Application type |
@@ -191,7 +191,7 @@ The system uses two separate fields for version checking:
 - **k3s_applications.yml**: All entries are individual `manifest` or `helm` entries — no `manifest-multi` looping. Each entry is `{name}-{instance}` keyed independently (except `calico`, see above)
 
 ### Kubernetes Integration
-- **Context-aware**: kubectl context per application via `context` column
+- **Context-aware**: kubectl context per application via `context` column. Required for every kubectl-checked row: `_kubectl_checker` in `version_manager.py` refuses to run a check without one (prints an error, returns `None`), since kubectl would otherwise silently query whichever cluster is currently active
 - **Namespace-aware**: Namespace per application via `namespace` column
 - **Pod discovery**: `kubectl get pods` with JSON output parsing
 - **Command execution**: `kubectl exec` for version commands

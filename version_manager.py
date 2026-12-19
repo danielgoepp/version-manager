@@ -157,8 +157,17 @@ DATED_TAG_DOCKERHUB_REPOS = {"searxng/searxng"}
 
 
 def _kubectl_checker(func):
-    """Adapt f(instance, context=, namespace=) to an app_data dict."""
-    return lambda a: func(a["Instance"], context=a["Context"] or None, namespace=a["Namespace"] or None)
+    """Adapt f(instance, context=, namespace=) to an app_data dict.
+
+    Context is required: without --context, kubectl queries whichever cluster is
+    currently active and reports its version as this instance's.
+    """
+    def check(a):
+        if not a["Context"]:
+            print(f"  {a['Instance']}: No kubectl context set for this application, skipping check")
+            return None
+        return func(a["Instance"], context=a["Context"], namespace=a["Namespace"] or None)
+    return check
 
 
 def _api_checker(func):
@@ -232,7 +241,7 @@ CURRENT_CHECKERS = {
     "openclaw": _kubectl_checker(get_openclaw_version),
     "hermes": _kubectl_checker(get_hermes_version),
     "vault": _kubectl_checker(get_vault_version),
-    "k3s": lambda a: get_k3s_current_version(a["Instance"], context=a["Context"] or None),
+    "k3s": _kubectl_checker(get_k3s_current_version),
     "rhasspy": _api_checker(get_rhasspy_version),
     # MQTT
     "zigbee2mqtt": lambda a: get_zigbee2mqtt_version(a["Instance"]),

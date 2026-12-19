@@ -2,12 +2,9 @@ import subprocess
 import json
 import re
 
-def get_k3s_current_version(instance, context=None):
+def get_k3s_current_version(instance, context, namespace=None):
     try:
-        cmd = ["kubectl"]
-        if context:
-            cmd.extend(["--context", context])
-        cmd.extend(["get", "nodes", "-o", "json"])
+        cmd = ["kubectl", "--context", context, "get", "nodes", "-o", "json"]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=15, check=False)
 
         if result.returncode != 0:
