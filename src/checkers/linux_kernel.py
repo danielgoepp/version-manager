@@ -46,12 +46,26 @@ def _check_apt_upgradable(target_host, current_kernel):
         'done | sort -V | tail -1'
     )
 
+    # Keepalives make a dropped connection fail in ~30s with an ssh error instead
+    # of idling until the timeout. stdin is detached so ssh never shares the
+    # terminal with the TUI.
     cmd = [
         'ssh', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=no',
+        '-o', 'ServerAliveInterval=10', '-o', 'ServerAliveCountMax=3',
         target_host, remote_cmd
     ]
 
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    try:
+        result = subprocess.run(
+            cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60
+        )
+    except subprocess.TimeoutExpired as e:
+        # Whether output arrived separates a slow host from an ssh session that
+        # stalled after the remote work was done.
+        received = len(e.stdout or b'')
+        print(f"    apt check on {target_host} timed out after {e.timeout}s "
+              f"({received} bytes of output received)")
+        return None
 
     if result.returncode != 0:
         print(f"    apt check on {target_host} failed: {result.stderr.strip()}")

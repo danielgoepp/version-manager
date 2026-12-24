@@ -692,12 +692,20 @@ class VersionManager:
                             # lines, etc.) print their own chatter into the buffer ahead
                             # of check_single_application's own final summary line —
                             # only that last line belongs in condensed output. Exception:
-                            # when the current-version check itself failed (📋/❓), those
-                            # earlier lines are the only record of *why* (e.g. a checker's
-                            # print_error), so surface them instead of discarding them.
+                            # when a lookup failed, those earlier lines are the only
+                            # record of *why* (e.g. a checker's print_error), so surface
+                            # them instead of discarding them. 📋/❓ mean the current
+                            # version is missing; 📌 means the latest is, which is only a
+                            # failure if the row has a latest-version method.
                             lines = [l for l in output.splitlines() if l.strip()]
                             summary = lines[-1] if lines else ""
-                            if len(lines) > 1 and ("📋" in summary or "❓" in summary):
+                            check_latest = self.get_row_data(idx).get("Check_Latest") or "none"
+                            lookup_failed = (
+                                "📋" in summary
+                                or "❓" in summary
+                                or ("📌" in summary and check_latest != "none")
+                            )
+                            if len(lines) > 1 and lookup_failed:
                                 for line in lines[:-1]:
                                     _real_stdout.write(f"[{completed}/{total_apps}]   {line}\n")
                             _real_stdout.write(f"[{completed}/{total_apps}] {summary}\n")
