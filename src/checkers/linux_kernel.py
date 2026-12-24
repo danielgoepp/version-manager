@@ -5,11 +5,12 @@ import subprocess
 _STATUS_NO_UPDATE = 'No updates'
 
 
-def is_kernel_only_update(latest_version):
+def is_reboot_only_update(latest_version):
     # latest_version from get_latest_linux_kernel_version is "N packages",
-    # "N packages + kernel" or "N packages + reboot". Kernel-only means zero real packages with a pending
-    # kernel update — nothing for `apt upgrade` to do (the new kernel is held back).
-    return (latest_version or "").strip() == "0 packages + kernel"
+    # "N packages + kernel" or "N packages + reboot". Zero packages means there is
+    # nothing for `apt upgrade` to do: the host only needs a reboot, either into an
+    # installed kernel or to finish an earlier upgrade.
+    return (latest_version or "").strip() in ("0 packages + kernel", "0 packages + reboot")
 
 
 def get_latest_linux_kernel_version(current_kernel, target_host):
@@ -95,16 +96,20 @@ def _check_apt_upgradable(target_host, current_kernel):
     count = len(pkg_lines)
     kernel_update = _has_kernel_update(pkg_lines, kernel_section, current_kernel)
 
-    if count == 0 and not kernel_update:
+    # With no packages pending, the only possible reason is an existing reboot flag.
+    if count == 0 and not kernel_update and not reboot_reasons:
         return _STATUS_NO_UPDATE
 
     # A kernel update already implies a reboot, so it takes the suffix on its own.
     suffix = ''
     if kernel_update:
         suffix = ' + kernel'
-    elif count and reboot_reasons:
+    elif reboot_reasons:
         suffix = ' + reboot'
-        print(f"    Upgrade is expected to need a reboot: {', '.join(reboot_reasons)}")
+        if count:
+            print(f"    Upgrade is expected to need a reboot: {', '.join(reboot_reasons)}")
+        else:
+            print("    Nothing to install, but a reboot is pending")
     return f"{count} packages{suffix}"
 
 
