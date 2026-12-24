@@ -6,8 +6,8 @@ _STATUS_NO_UPDATE = 'No updates'
 
 
 def is_kernel_only_update(latest_version):
-    # latest_version from get_latest_linux_kernel_version is "N packages" or
-    # "N packages + kernel". Kernel-only means zero real packages with a pending
+    # latest_version from get_latest_linux_kernel_version is "N packages",
+    # "N packages + kernel" or "N packages + reboot". Kernel-only means zero real packages with a pending
     # kernel update — nothing for `apt upgrade` to do (the new kernel is held back).
     return (latest_version or "").strip() == "0 packages + kernel"
 
@@ -35,15 +35,28 @@ def _check_apt_upgradable(target_host, current_kernel):
     # that's what GRUB boots after a reboot. Checking only linux-image-generic
     # falsely flags hosts running the HWE kernel line.
     # RPi kernels upgrade in-place and DO appear in apt list --upgradable.
+    #
+    # The REBOOT section lists why upgrading would leave /var/run/reboot-required
+    # behind: it already exists, a kernel image is pending, or a pending package's
+    # installed postinst requests a reboot (e.g. libc6). Login shells may be zsh, so
+    # this avoids unquoted globs and relying on $var word splitting.
     remote_cmd = (
         'sudo -n apt-get update -q > /dev/null 2>&1; '
-        'apt list --upgradable 2>/dev/null; '
+        'pkgs=$(apt list --upgradable 2>/dev/null); '
+        'printf "%s\\n" "$pkgs"; '
         'echo "===KERNEL==="; '
         'for p in $(dpkg-query -W -f=\'${db:Status-Abbrev} ${Package}\\n\' '
         '\'linux-image-generic*\' 2>/dev/null | awk \'$1=="ii"{print $2}\'); do '
         'apt-cache show "$p" 2>/dev/null | grep "^Depends:" '
         '| grep -o \'linux-image-[0-9][^, ]*\'; '
-        'done | sort -V | tail -1'
+        'done | sort -V | tail -1; '
+        'echo "===REBOOT==="; '
+        'if [ -e /var/run/reboot-required ]; then echo "already pending"; fi; '
+        'if [ -x /usr/share/update-notifier/notify-reboot-required ]; then '
+        'printf "%s\\n" "$pkgs" | grep "upgradable from" | cut -d/ -f1 '
+        '| while read -r p; do case "$p" in linux-image-*) echo "$p";; '
+        '*) if dpkg-query --control-show "$p" postinst 2>/dev/null '
+        '| grep -q reboot-required; then echo "$p"; fi;; esac; done; fi; true'
     )
 
     # Keepalives make a dropped connection fail in ~30s with an ssh error instead
@@ -73,7 +86,11 @@ def _check_apt_upgradable(target_host, current_kernel):
 
     parts = result.stdout.split('===KERNEL===\n', 1)
     pkg_lines = [l for l in parts[0].splitlines() if l and not l.startswith('Listing')]
-    kernel_section = parts[1].strip() if len(parts) > 1 else ''
+    kernel_section, _, reboot_section = (
+        parts[1].partition('===REBOOT===') if len(parts) > 1 else ('', '', '')
+    )
+    kernel_section = kernel_section.strip()
+    reboot_reasons = [r for r in reboot_section.splitlines() if r]
 
     count = len(pkg_lines)
     kernel_update = _has_kernel_update(pkg_lines, kernel_section, current_kernel)
@@ -81,7 +98,13 @@ def _check_apt_upgradable(target_host, current_kernel):
     if count == 0 and not kernel_update:
         return _STATUS_NO_UPDATE
 
-    suffix = ' + kernel' if kernel_update else ''
+    # A kernel update already implies a reboot, so it takes the suffix on its own.
+    suffix = ''
+    if kernel_update:
+        suffix = ' + kernel'
+    elif count and reboot_reasons:
+        suffix = ' + reboot'
+        print(f"    Upgrade is expected to need a reboot: {', '.join(reboot_reasons)}")
     return f"{count} packages{suffix}"
 
 
