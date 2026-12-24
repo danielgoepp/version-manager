@@ -175,6 +175,7 @@ The system uses two separate fields for version checking:
 
 ### AWX Upgrade Integration
 - **AWX base URL**: `config.AWX_BASE_URL` (env: `AWX_BASE_URL`, default `https://awx-prod.goepp.net`). All launches go through one `_launch_awx_job()` helper in `src/checkers/upgrade.py` (the per-method `trigger_awx_*` functions are thin wrappers over it). Job template IDs: k3s Application Update 32, ESPHome 31, server apt upgrade 47, LLM component upgrade 48, UniFi OS Server upgrade (`ui_network_upgrade`) 42; vault upgrades go through **workflow** job template 50 (`/api/v2/workflow_job_templates/`, a different endpoint than the rest)
+- **No hosts matched is a failure**: Ansible exits 0 when a play matches no hosts, so AWX reports the job as `successful`. `wait_for_awx_job()` treats an empty `host_status_counts` as a failure (once `event_processing_finished` is true), so the upgrade isn't recorded. This usually means the AWX inventory hasn't been synced since the host was added. Not covered: jobs that aren't waited on (`ansible-esphome`, `ansible-uos`) and the vault workflow
 - **app_name key**: Constructed as `{name}-{instance}` (e.g. `homeassistant-prod`) — **must match** the key in `k3s_applications.yml`
 - **extra_vars**: Sent as a JSON string: `{"extra_vars": "{\"app_name\": \"homeassistant-prod\"}"}`
 - **AWX survey**: Uses free `text` type — no hardcoded allowlist, accepts any app_name

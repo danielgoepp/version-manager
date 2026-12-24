@@ -22,6 +22,7 @@ CR_UPGRADE_METHODS = {"ansible-cr"}
 _TERMINAL_STATUSES = {"successful", "failed", "error", "canceled"}
 _POLL_INTERVAL = 5
 _POLL_TIMEOUT = 600
+_MAX_RESULT_POLLS = 6
 
 
 def wait_for_awx_job(job_id: int, instance: str, api_token: str, resource: str = "jobs") -> bool:
@@ -30,6 +31,7 @@ def wait_for_awx_job(job_id: int, instance: str, api_token: str, resource: str =
 
     print(f"  Waiting for job {job_id}...", end="", flush=True)
     elapsed = 0
+    result_polls = 0
     while elapsed < _POLL_TIMEOUT:
         time.sleep(_POLL_INTERVAL)
         elapsed += _POLL_INTERVAL
@@ -47,8 +49,26 @@ def wait_for_awx_job(job_id: int, instance: str, api_token: str, resource: str =
             print(".", end="", flush=True)
             continue
 
+        # AWX can report "successful" before it has processed the job's events, and
+        # the host counts aren't reliable until then. Workflows have neither field.
+        check_hosts = status == "successful" and resource == "jobs"
+        results_ready = data.get("event_processing_finished")
+        if check_hosts and not results_ready and result_polls < _MAX_RESULT_POLLS:
+            result_polls += 1
+            print(".", end="", flush=True)
+            continue
+
         job_elapsed = data.get("elapsed")
         elapsed_str = f"{job_elapsed:.1f}s" if job_elapsed is not None else f"{elapsed}s"
+        if check_hosts and results_ready and data.get("host_status_counts") == {}:
+            # Ansible exits 0 when a play matches no hosts, so AWX calls it a success.
+            print(f" failed ({elapsed_str})")
+            print_error(
+                instance,
+                f"Job {job_id} matched no hosts, so nothing was upgraded. "
+                "Check that the AWX inventory is synced and includes the target.",
+            )
+            return False
         if status == "successful":
             print(f" succeeded ({elapsed_str})")
         else:
