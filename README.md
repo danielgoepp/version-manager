@@ -26,8 +26,6 @@ A comprehensive Python-based system for tracking software versions across your i
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-# Or use the helper script:
-# source activate.sh
 ```
 
 2. Install dependencies:
@@ -35,7 +33,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-3. Update config.py with your credentials (based on existing pattern)
+3. Copy `.env.example` to `.env` and fill in your credentials (`config.py` loads them from there)
 
 ## Usage
 
@@ -96,12 +94,14 @@ Launches a full-screen, keyboard-driven interface (built with [Textual](https://
 | `↑` / `↓` | Move the cursor through the list |
 | `Space` | Toggle selection of the highlighted application |
 | `a` | Select/deselect all visible applications |
-| `v` | Toggle between "Updates" view and "All Applications" view |
+| `v` | Cycle through the "Updates", "All Applications" and "Disabled" views |
 | `c` | Run a concurrent check-all across every enabled application (condensed one-line-per-app output) |
 | `Shift+C` | Recheck just the selected (or highlighted) application(s) — no full check-all needed |
 | `u` | Upgrade all selected applications (with confirmation prompt); automatically rechecks each afterward |
+| `Shift+U` | Force upgrade: same as `u`, but skips the "already up to date" checks |
 | `e` | Edit every field of the highlighted application in a form |
 | `d` | Delete the highlighted application (with confirmation; upgrade history is kept) |
+| `h` | Show upgrade history, with a live filter by application name |
 | `r` | Refresh the list from current data |
 | `q` | Quit |
 
@@ -120,7 +120,7 @@ One row per `(name, instance)` pair:
 - **`type`**: Application type/category
 - **`category`**: Infrastructure category
 - **`version_pin`**: `latest` = no manifest pin; `pinned` = version hardcoded in manifest; other = channel pin (e.g. `beta`)
-- **`upgrade`**: Upgrade method (`ansible-manifest`, `ansible-helm`, `ansible-apt`, `ansible-cr`, `ansible-esphome`, `ansible-llm`)
+- **`upgrade`**: Upgrade method (`ansible-manifest`, `ansible-helm`, `ansible-apt`, `ansible-cr`, `ansible-esphome`, `ansible-llm`, `ansible-calico`, `ansible-uos`)
 - **`target`**: Full URL connection endpoint (`https://hostname:port`)
 - **`github`**: GitHub repository path (owner/repo format)
 - **`dockerhub`**: Docker Hub repository path (org/image format)
@@ -175,7 +175,7 @@ Applications that run across multiple environments are tracked separately by ins
 
 ## Security Notes
 
-- Uses existing config.py pattern for credentials
+- `config.py` reads credentials from environment variables or `.env`
 - Never commits actual credentials to git
 - Follows your established authentication patterns (Bearer tokens, API keys, etc.)
 
@@ -185,7 +185,7 @@ Applications that run across multiple environments are tracked separately by ins
 - **`version_manager.py`** - Core Python class handling all version checking logic
 - **`check_versions.py`** - Command-line interface with multi-instance support
 - **`requirements.txt`** - Python dependencies (requests, paho-mqtt, PyYAML, websockets, textual, aioesphomeapi, argcomplete, uptime-kuma-api)
-- **`config.py`** - Configuration and credentials (not committed to git)
+- **`config.py`** - Configuration; loads credentials from `.env` (which is not committed to git)
 - **`src/db.py`** - SQLite schema and connection helper
 - **`src/tui/`** - Interactive terminal UI (Textual app), launched via `--tui`
 - **`src/checkers/`** - Directory containing modular version checker modules
