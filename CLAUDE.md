@@ -49,7 +49,7 @@ One row per upgrade actually triggered (mirrors every `Last_Upgraded` write in `
 ## Key Patterns
 
 ### Multi-Instance Support
-Applications can have multiple instances tracked separately (one note per instance):
+Applications can have multiple instances tracked separately (one `applications` row per instance):
 - **Home Assistant**: prod, morgspi, mudderpi
 - **Kopia**: ssd, hdd, b2 (backup nodes)
 - **Zigbee2MQTT**: zigbee11, zigbee15
@@ -64,10 +64,9 @@ Applications can have multiple instances tracked separately (one note per instan
 ### Check Methods (Split Architecture)
 The system uses two separate fields for version checking:
 
-#### Source Preference Logic
-- **Docker Hub Priority**: When both GitHub and DockerHub fields are populated, system prefers Docker Hub for latest version
-- **Automatic Fallback**: Falls back to GitHub if Docker Hub check fails or returns no result
-- **Repository Flexibility**: Both GitHub and DockerHub fields can be populated regardless of `check_latest` method
+#### Latest-Version Source
+- `check_latest` alone picks the source: `github_release`, `github_tag` and `helm_search` read `github`; `docker_hub` reads `dockerhub`
+- Both columns can be populated, but only the one `check_latest` uses is read. If that lookup fails, the latest version is left empty; no other source is tried
 
 ## Upgrades and Kubernetes
 
@@ -86,7 +85,7 @@ eval "$(/Users/dang/Development/version-manager/.venv/bin/register-python-argcom
 ### Adding New Applications
 1. Insert a new row into the `applications` table via `sqlite3` directly (e.g. `INSERT OR REPLACE`); use lowercase no-hyphen `name` (e.g. `homeassistant` not `home-assistant`)
 2. Set `check_current` and `check_latest` columns plus `target` URL
-3. Populate both `github` and `dockerhub` columns when available (Docker Hub preferred automatically)
+3. Populate the `github` or `dockerhub` column that `check_latest` reads (see Latest-Version Source)
 4. If the app uses AWX upgrade: set `upgrade: ansible-manifest` or `upgrade: ansible-helm`, and add a matching `{name}-{instance}` entry in `k3s_applications.yml`
 5. Create or extend checker module in `src/checkers/` if needed
 6. Import the checker function in `version_manager.py` and add a one-line entry to the `CURRENT_CHECKERS` registry (use the `_api_checker`/`_kubectl_checker` adapters for standard signatures)
@@ -104,7 +103,7 @@ eval "$(/Users/dang/Development/version-manager/.venv/bin/register-python-argcom
 - Use try/except with specific error types where possible
 - Set reasonable timeouts (10-15 seconds)
 - All subprocess calls use list-based command construction (never shell=True)
-- Thread-safe note writes using threading.Lock() for concurrent operations
+- Write row changes through `update_row_data()`, which holds `_db_lock`, because checks run concurrently
 
 ## Security Considerations
 - **No hardcoded credentials** in version checking logic
@@ -121,8 +120,7 @@ eval "$(/Users/dang/Development/version-manager/.venv/bin/register-python-argcom
 ## Technical Notes
 - **Python Version**: Requires Python 3.13.7+ for clean operation (no urllib3 warnings)
 
-## Critical Database Handling Rules
-- **NEVER use pandas or openpyxl**: The system uses a SQLite database (`src/db.py`)
+## Database Handling
 - **Column mapping**: DB columns are snake_case; code uses PascalCase via `FIELD_MAP` in `version_manager.py`, translated by `get_row_data()`/`update_row_data()`
 - **`enabled`** is stored as `0`/`1`, converted to/from `bool` on read/write
 - **`extra_manifests`** is stored as JSON text, converted to/from a `list` on read/write
