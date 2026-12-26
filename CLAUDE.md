@@ -39,7 +39,7 @@ One row per `{name, instance}` pair (`UNIQUE(name, instance)`). Columns (snake_c
 ### `transactions` table
 One row per upgrade actually triggered (mirrors every `Last_Upgraded` write in `upgrade_rows()`), giving full history instead of a single overwritten timestamp:
 
-`VersionManager.log_transaction()` writes these rows; only real (non-dry-run), successfully-triggered upgrades are logged — not every version check. `VersionManager.get_transaction_history(limit=40, name="", instance="", fuzzy_name=False)` reads them back (most recent first, hard-capped at 40 by default). `name`/`instance` match exactly (case-insensitive), matching the semantics of `find_application_rows_by_name` — except `fuzzy_name=True`, which switches `name` to a substring (`LIKE`) match; used by the TUI's live filter box so a partial app name narrows results while typing instead of requiring the exact name. `VersionManager.show_history()` prints the CLI table view.
+`VersionManager.log_transaction()` writes these rows; only real (non-dry-run), successfully-triggered upgrades are logged — not every version check.
 
 ### Adding a New Application Row
 - `name` should be lowercase with no hyphens where possible (e.g. `homeassistant` not `home-assistant`)
@@ -57,9 +57,11 @@ Applications can have multiple instances tracked separately (one `applications` 
 - **Konnected**: car, workshop
 - **CNPG** (`cnpg`): doholm-prod, grafana-prod, homeassistant-prod, miniflux-prod (PostgreSQL clusters), operator (CNPG operator itself), plugin-barman-cloud (Barman Cloud plugin)
 - **UniFi Network**: application (Network Application version), uos (UniFi OS Server firmware version)
-- **Grafana**: prod (the Grafana server itself), mcp (the `grafana/mcp-grafana` MCP server deployment in the same namespace — separate image/deployment, current version read from the running container tag rather than the `/api/health` call the `prod` instance uses; see `get_grafana_version()` in `src/checkers/grafana.py`, which branches on `instance == "mcp"` the same way `vault.py` branches on its `k8s` instance)
+- **Grafana**: prod (the server itself), mcp (the `grafana/mcp-grafana` MCP server)
 - **BLE Proxy**: bedroom, garage, greatroom, studio-a, workshop
-- **n8n**: prod (n8n itself; the `runners` sidecar shares its version tag, so the manifest bump covers both), sandbox-prod (Instance AI code sandbox — `n8n-sandbox-service-api`/`-runner-dind`/`-sandbox` images, one release; the checker reads the API and runner running image tags and returns `None` with an error if they differ, since mismatched versions are unsupported), searxng-prod (Instance AI web-search backend). All three are `ansible-manifest` rows in namespace `n8n`; the non-prod instances resolve to `n8n/manifests/n8n-sandbox-prod.yaml` / `n8n-searxng-prod.yaml` and AWX keys `n8n-sandbox-prod` / `n8n-searxng-prod`. `get_n8n_version_kubectl()` in `src/checkers/n8n.py` branches on instance like grafana's `mcp`. The sandbox mTLS bootstrap Job deliberately lives in a separate manifest (`n8n-sandbox-certs-prod.yaml`): a Job's pod template is immutable, so a version bump touching it would fail the AWX apply
+- **n8n**: prod, sandbox-prod (Instance AI code sandbox), searxng-prod (Instance AI web search)
+
+How the Grafana, n8n and Vault checkers differ by instance: `src/checkers/CLAUDE.md`
 
 ### Check Methods (Split Architecture)
 The system uses two separate fields for version checking:
@@ -102,27 +104,14 @@ eval "$(/Users/dang/Development/version-manager/.venv/bin/register-python-argcom
 - Return None for failed version checks
 - Use try/except with specific error types where possible
 - Set reasonable timeouts (10-15 seconds)
-- All subprocess calls use list-based command construction (never shell=True)
 - Write row changes through `update_row_data()`, which holds `_db_lock`, because checks run concurrently
 
 ## Security Considerations
 - **No hardcoded credentials** in version checking logic
-- **config.py pattern** for credential centralization
-- **Environment variables recommended** for production (.env.example provided)
 - **Never commit actual credentials** to repository
-
-## Testing Workflow
-1. **Individual app testing**: `--app "name"`
-2. **Full system test**: `--check-all`
-3. **Status verification**: `--summary` and `--list`
-4. **Row validation**: Check timestamps and version columns via `sqlite3 data/version_manager.db` after a check
 
 ## Technical Notes
 - **Python Version**: Requires Python 3.13.7+ for clean operation (no urllib3 warnings)
 
 ## Database Handling
-- **Column mapping**: DB columns are snake_case; code uses PascalCase via `FIELD_MAP` in `version_manager.py`, translated by `get_row_data()`/`update_row_data()`
-- **`enabled`** is stored as `0`/`1`, converted to/from `bool` on read/write
-- **`extra_manifests`** is stored as JSON text, converted to/from a `list` on read/write
 - **In-memory shape**: `VersionManager.notes` is `[{"id": <row id>, "frontmatter": {...}}, ...]` — the TUI reads `vm.notes[idx]["frontmatter"]` directly, so this shape must be preserved by any future storage change
-- **Database path**: Set via `DATABASE_PATH` env var; default is `data/version_manager.db` inside the repo (gitignored)
