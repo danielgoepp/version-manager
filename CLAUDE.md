@@ -44,7 +44,7 @@ One row per upgrade actually triggered (mirrors every `Last_Upgraded` write in `
 ### Adding a New Application Row
 - `name` should be lowercase with no hyphens where possible (e.g. `homeassistant` not `home-assistant`)
 - The AWX app_name key is constructed as `{name}-{instance}` and **must match** the corresponding key in `k3s_applications.yml`
-- New rows can be inserted directly via `sqlite3` (e.g. `INSERT OR REPLACE INTO applications (...) VALUES (...)`) — there is currently no TUI/CLI "create" flow, only `e` (edit) and `d` (delete) for existing rows
+- New rows can be inserted directly via `sqlite3` (e.g. `INSERT INTO applications (...) VALUES (...)`) — there is currently no TUI/CLI "create" flow, only `e` (edit) and `d` (delete) for existing rows
 
 ## Key Patterns
 
@@ -83,7 +83,7 @@ eval "$(/Users/dang/Development/version-manager/.venv/bin/register-python-argcom
 ## Development Patterns
 
 ### Adding New Applications
-1. Insert a new row into the `applications` table via `sqlite3` directly (e.g. `INSERT OR REPLACE`); use lowercase no-hyphen `name` (e.g. `homeassistant` not `home-assistant`)
+1. Insert a new row into the `applications` table via `sqlite3` directly (e.g. `INSERT`); use lowercase no-hyphen `name` (e.g. `homeassistant` not `home-assistant`)
 2. Set `check_current` and `check_latest` columns plus `target` URL
 3. Populate the `github` or `dockerhub` column that `check_latest` reads (see Latest-Version Source)
 4. If the app uses AWX upgrade: set `upgrade: ansible-manifest` or `upgrade: ansible-helm`, and add a matching `{name}-{instance}` entry in `k3s_applications.yml`
