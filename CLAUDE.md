@@ -55,7 +55,7 @@ Applications can have multiple instances tracked separately (one `applications` 
 - **Zigbee2MQTT**: zigbee11, zigbee15
 - **Telegraf**: mqtt-to-vms, mqtt-to-graylog, upsd-to-vms
 - **Konnected**: car, workshop
-- **CNPG** (`cnpg`): doholm-prod, grafana-prod, homeassistant-prod, miniflux-prod (PostgreSQL clusters), operator (CNPG operator itself), plugin-barman-cloud (Barman Cloud plugin)
+- **CNPG** (`cnpg`): doholm-prod, grafana-prod, homeassistant-prod (PostgreSQL clusters), operator (CNPG operator itself), plugin-barman-cloud (Barman Cloud plugin)
 - **UniFi Network**: application (Network Application version), uos (UniFi OS Server firmware version)
 - **Grafana**: prod (the server itself), mcp (the `grafana/mcp-grafana` MCP server)
 - **BLE Proxy**: bedroom, garage, greatroom, studio-a, workshop
