@@ -87,7 +87,7 @@ pip install -r requirements.txt
 ./check_versions.py
 ```
 
-Launches a full-screen, keyboard-driven interface (built with [Textual](https://textual.textualize.io/)) for browsing and upgrading applications. It starts in "Updates" mode, listing only applications with an available update.
+Launches a full-screen, keyboard-driven interface (built with [Textual](https://textual.textualize.io/)) for browsing and upgrading applications. It starts in "Updates" mode, listing only applications with an available update, and runs a full check-all on startup.
 
 | Key | Action |
 | --- | ------ |

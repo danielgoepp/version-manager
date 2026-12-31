@@ -358,6 +358,7 @@ class VersionManagerApp(App):
         table = self.query_one(DataTable)
         table.add_columns("Sel", "Name", "Instance", "Current", "Latest", "Status")
         self.refresh_table()
+        self.action_check_all()
 
     def get_visible_rows(self) -> list[int]:
         rows = []
